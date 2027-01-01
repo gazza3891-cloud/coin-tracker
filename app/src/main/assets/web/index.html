@@ -5,23 +5,972 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>Coin Tracker</title>
 <style>
-  :root { --bg:#070b14; --card:#101828; --cyan:#00f0ff; --pink:#ff2e97; --text:#e2e8f0; --muted:#94a3b8; }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at top,#131f3a,var(--bg)); color:var(--text); font-family:system-ui,-apple-system,sans-serif; padding:24px; }
-  .card { width:100%; max-width:420px; background:var(--card); border:1px solid rgba(0,240,255,.35); border-radius:18px; padding:24px; box-shadow:0 0 28px rgba(0,240,255,.18); text-align:center; }
-  h1 { margin:0 0 8px; color:var(--cyan); font-size:26px; text-shadow:0 0 12px rgba(0,240,255,.45); }
-  p { margin:0 0 18px; color:var(--muted); line-height:1.5; }
-  button { background:linear-gradient(135deg,var(--cyan),var(--pink)); color:#060911; border:0; border-radius:12px; padding:12px 20px; font-weight:700; font-size:15px; cursor:pointer; }
-  #out { margin-top:14px; color:#7dd3fc; font-family:monospace; }
+  :root { 
+    --bg: #050811; 
+    --card: #0c1222; 
+    --card-hover: #131c36;
+    --border: #1e294b;
+    --cyan: #00f0ff; 
+    --pink: #ff2e97; 
+    --green: #00ff88;
+    --red: #ff3366;
+    --text: #f1f5f9; 
+    --muted: #94a3b8; 
+    --glow-cyan: 0 0 16px rgba(0,240,255,0.25);
+    --glow-pink: 0 0 16px rgba(255,46,151,0.25);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { 
+    margin: 0; 
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+    min-height: 100vh; 
+    background: var(--bg); 
+    color: var(--text); 
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Header below status bar */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(5, 8, 17, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: env(safe-area-inset-top);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+  }
+  .logo span { color: var(--pink); text-shadow: var(--glow-pink); }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* Main container */
+  main {
+    flex: 1;
+    padding: 16px;
+    padding-bottom: 90px; /* space for bottom nav */
+    max-width: 600px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.2s ease-in-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Bottom Nav above gesture bar */
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 72px;
+    background: rgba(5, 8, 17, 0.95);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 1000;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 0;
+    transition: color 0.2s;
+  }
+  .nav-item svg { width: 22px; height: 22px; fill: currentColor; }
+  .nav-item.active { color: var(--cyan); text-shadow: var(--glow-cyan); }
+
+  /* Cards & Components */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(0,240,255,0.4); }
+
+  .flex-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .flex-col { display: flex; flex-direction: column; gap: 6px; }
+
+  /* Badges & Text */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .badge-sol { background: rgba(0,240,255,0.12); color: var(--cyan); border: 1px solid rgba(0,240,255,0.3); }
+  .badge-green { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+  .badge-red { background: rgba(255,51,102,0.12); color: var(--red); border: 1px solid rgba(255,51,102,0.3); }
+  
+  .text-green { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-muted { color: var(--muted); font-size: 13px; }
+  .text-cyan { color: var(--cyan); }
+
+  /* Inputs & Buttons */
+  .input-group {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  input, select {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,240,255,0.2); }
+  
+  .btn {
+    background: linear-gradient(135deg, var(--cyan), var(--pink));
+    color: #050811;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: 0 0 14px rgba(0,240,255,0.3);
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-secondary {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    box-shadow: none;
+  }
+  .btn-secondary:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  /* Stats Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .stat-val { font-size: 15px; font-weight: 700; }
+
+  /* Coin List Items */
+  .coin-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .coin-item:hover { border-color: var(--cyan); background: var(--card-hover); }
+  .coin-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 16px;
+    color: var(--cyan);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .coin-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Toast & Modal */
+  #toast {
+    position: fixed;
+    top: 76px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-20px);
+    background: var(--card);
+    border: 1px solid var(--cyan);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 0 20px rgba(0,240,255,0.3);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 2000;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 3000;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--cyan);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 20px;
+    box-shadow: 0 0 30px rgba(0,240,255,0.25);
+  }
+
+  .spinner {
+    width: 24px; height: 24px;
+    border: 3px solid rgba(0,240,255,0.2);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-state svg { width: 48px; height: 48px; fill: var(--muted); margin-bottom: 12px; opacity: 0.5; }
 </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Coin Tracker</h1>
-    <p>Solana Coin Tracker with DexScreener integration and neon style.</p>
-    <button onclick="document.getElementById('out').textContent='Nova tap #' + (++window.n)">Tap Me</button>
-    <div id="out">Ready</div>
+
+  <header>
+    <div class="logo">⚡ COIN<span>PULSE</span></div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="refreshCurrentView()" title="Refresh">↻</button>
+      <button class="icon-btn" onclick="openSettings()" title="Settings">⚙</button>
+    </div>
+  </header>
+
+  <div id="toast">Alert triggered!</div>
+
+  <main>
+    <!-- VIEW 1: WATCHLIST -->
+    <div id="view-watchlist" class="view active">
+      <div class="input-group">
+        <input type="text" id="mint-input" placeholder="Paste Solana Mint Address..." />
+        <button class="btn" onclick="addCoinByMint()">Add</button>
+      </div>
+
+      <div class="flex-row" style="margin-bottom:12px;">
+        <span class="text-muted" id="watchlist-count">0 coins tracked</span>
+        <button class="btn btn-secondary btn-sm" onclick="loadPresets()">+ Load Popular</button>
+      </div>
+
+      <div id="watchlist-container">
+        <!-- Coin items populated here -->
+      </div>
+    </div>
+
+    <!-- VIEW 2: PUMP.FUN RADAR -->
+    <div id="view-radar" class="view">
+      <div class="card" style="border-color: var(--pink); box-shadow: var(--glow-pink);">
+        <div class="flex-row">
+          <div>
+            <div style="font-weight:700; font-size:16px; color:var(--pink);">🎯 Watch Wallet Radar</div>
+            <div class="text-muted" id="radar-wallet-label" style="font-size:11px; margin-top:2px; word-break:break-all;">r2N25ghtKTQvoYmGnPhJmfBMHiU7ag7bWpi5YuwsY83</div>
+          </div>
+          <button class="btn btn-sm" onclick="changeRadarWallet()" style="background:linear-gradient(135deg,var(--pink),var(--cyan));">Edit</button>
+        </div>
+      </div>
+
+      <div class="flex-row" style="margin-bottom:12px;">
+        <span class="text-muted">Recent Pump.fun Creations</span>
+        <span class="badge badge-sol"><span class="spinner" style="width:10px;height:10px;border-width:2px;"></span> Live Radar</span>
+      </div>
+
+      <div id="radar-container">
+        <!-- Radar items populated here -->
+      </div>
+    </div>
+
+    <!-- VIEW 3: ALERTS -->
+    <div id="view-alerts" class="view">
+      <div class="flex-row" style="margin-bottom:14px;">
+        <span style="font-weight:700; font-size:16px;">🔔 Price & Volume Alerts</span>
+        <button class="btn btn-sm" onclick="openAddAlertModal()">+ New Alert</button>
+      </div>
+
+      <div id="alerts-container">
+        <!-- Alert items -->
+      </div>
+    </div>
+
+    <!-- VIEW 4: TRENDING -->
+    <div id="view-trending" class="view">
+      <div class="flex-row" style="margin-bottom:14px;">
+        <span style="font-weight:700; font-size:16px;">🔥 Top Solana Trending</span>
+        <span class="badge badge-sol">DexScreener</span>
+      </div>
+
+      <div id="trending-container">
+        <div class="empty-state"><div class="spinner"></div><div style="margin-top:10px;">Loading trending coins...</div></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav>
+    <button class="nav-item active" onclick="switchView('watchlist', this)">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      Watchlist
+    </button>
+    <button class="nav-item" onclick="switchView('radar', this)">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm1-13h-2v6h6v-2h-4z"/></svg>
+      Radar
+    </button>
+    <button class="nav-item" onclick="switchView('alerts', this)">
+      <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6v-5a6 6 0 10-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
+      Alerts
+    </button>
+    <button class="nav-item" onclick="switchView('trending', this)">
+      <svg viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.3L22 12V6z"/></svg>
+      Trending
+    </button>
+  </nav>
+
+  <!-- COIN DETAIL MODAL -->
+  <div id="coin-modal" class="modal-overlay" onclick="if(event.target === this) closeModal('coin-modal')">
+    <div class="modal" id="modal-content">
+      <!-- Dynamic coin details -->
+    </div>
   </div>
-  <script>window.n = 0;</script>
+
+  <!-- ADD ALERT MODAL -->
+  <div id="alert-modal" class="modal-overlay" onclick="if(event.target === this) closeModal('alert-modal')">
+    <div class="modal">
+      <h3 style="margin-top:0; color:var(--cyan);">Set Price Alert</h3>
+      <div class="flex-col" style="gap:12px;">
+        <div>
+          <label class="text-muted">Select Coin</label>
+          <select id="alert-coin-select"></select>
+        </div>
+        <div>
+          <label class="text-muted">Condition</label>
+          <select id="alert-cond-select">
+            <option value="above">Price rises above ($)</option>
+            <option value="below">Price drops below ($)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-muted">Target Price ($)</label>
+          <input type="number" step="any" id="alert-price-input" placeholder="0.0000" />
+        </div>
+        <button class="btn" onclick="saveNewAlert()">Save Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-overlay" onclick="if(event.target === this) closeModal('settings-modal')">
+    <div class="modal">
+      <h3 style="margin-top:0; color:var(--cyan);">Settings</h3>
+      <div class="flex-col" style="gap:14px;">
+        <div>
+          <label class="text-muted">Watch Wallet (Pump.fun Radar)</label>
+          <input type="text" id="settings-wallet" placeholder="Solana Wallet Address" />
+        </div>
+        <div>
+          <label class="text-muted">Auto-Refresh Interval</label>
+          <select id="settings-interval">
+            <option value="30">Every 30 seconds</option>
+            <option value="60" selected>Every 60 seconds</option>
+            <option value="120">Every 2 minutes</option>
+            <option value="0">Manual only</option>
+          </select>
+        </div>
+        <button class="btn" onclick="saveSettings()">Save Settings</button>
+        <button class="btn btn-secondary" onclick="exportData()">Export Watchlist & Alerts (JSON)</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // State
+  let state = {
+    watchlist: JSON.parse(localStorage.getItem('ct_watchlist') || '["So11111111111111111111111111111111111111112", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"]'),
+    radarWallet: localStorage.getItem('ct_radarWallet') || 'r2N25ghtKTQvoYmGnPhJmfBMHiU7ag7bWpi5YuwsY83',
+    refreshInterval: parseInt(localStorage.getItem('ct_interval') || '60', 10),
+    alerts: JSON.parse(localStorage.getItem('ct_alerts') || '[]'),
+    coinCache: {}
+  };
+
+  let activeTab = 'watchlist';
+  let refreshTimer = null;
+  let radarTokens = [];
+
+  function saveState() {
+    localStorage.setItem('ct_watchlist', JSON.stringify(state.watchlist));
+    localStorage.setItem('ct_radarWallet', state.radarWallet);
+    localStorage.setItem('ct_interval', state.refreshInterval);
+    localStorage.setItem('ct_alerts', JSON.stringify(state.alerts));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function switchView(viewName, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + viewName).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+    activeTab = viewName;
+    refreshCurrentView();
+  }
+
+  function refreshCurrentView() {
+    if (activeTab === 'watchlist') loadWatchlist();
+    else if (activeTab === 'radar') loadRadar();
+    else if (activeTab === 'alerts') renderAlerts();
+    else if (activeTab === 'trending') loadTrending();
+  }
+
+  // API helpers
+  async function fetchDexScreener(mint) {
+    if (state.coinCache[mint] && (Date.now() - state.coinCache[mint].time < 30000)) {
+      return state.coinCache[mint].data;
+    }
+    try {
+      const res = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${mint}`);
+      const data = await res.json();
+      if (data && data.pairs && data.pairs.length > 0) {
+        // Sort pairs by liquidity
+        data.pairs.sort((a,b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0));
+        const pair = data.pairs[0];
+        state.coinCache[mint] = { time: Date.now(), data: pair };
+        return pair;
+      }
+    } catch(e) { console.error(e); }
+    return null;
+  }
+
+  async function loadWatchlist() {
+    const container = document.getElementById('watchlist-container');
+    document.getElementById('watchlist-count').textContent = `${state.watchlist.length} coins tracked`;
+    
+    if (state.watchlist.length === 0) {
+      container.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8z"/></svg><div>No coins in watchlist. Paste a Solana mint address above!</div></div>`;
+      return;
+    }
+
+    container.innerHTML = `<div style="text-align:center; padding:20px;"><div class="spinner"></div></div>`;
+    
+    let html = '';
+    for (const mint of state.watchlist) {
+      const pair = await fetchDexScreener(mint);
+      if (!pair) {
+        html += `<div class="coin-item">
+          <div class="flex-row" style="width:100%;">
+            <div>
+              <div style="font-weight:700; font-family:monospace; font-size:13px;">${mint.substring(0,8)}...</div>
+              <div class="text-muted" style="font-size:11px;">Token not found or no liquidity pair</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="removeCoin('${mint}')">Remove</button>
+          </div>
+        </div>`;
+        continue;
+      }
+
+      const pChange = pair.priceChange?.h24 || 0;
+      const changeClass = pChange >= 0 ? 'text-green' : 'text-red';
+      const changeSign = pChange >= 0 ? '+' : '';
+      const iconUrl = pair.info?.imageUrl || '';
+
+      html += `<div class="coin-item" onclick="openCoinModal('${mint}')">
+        <div class="flex-row" style="width:100%;">
+          <div class="flex-row" style="gap:12px;">
+            <div class="coin-avatar">${iconUrl ? `<img src="${iconUrl}" />` : pair.baseToken.symbol[0]}</div>
+            <div>
+              <div style="font-weight:700; font-size:15px; display:flex; align-items:center; gap:6px;">
+                ${pair.baseToken.symbol} <span class="badge badge-sol" style="font-size:9px; padding:2px 4px;">${pair.dexId}</span>
+              </div>
+              <div class="text-muted" style="font-size:12px;">${pair.baseToken.name || ''}</div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700; font-size:15px;">$${formatPrice(pair.priceUsd)}</div>
+            <div class="${changeClass}" style="font-size:12px; font-weight:600;">${changeSign}${pChange.toFixed(2)}%</div>
+          </div>
+        </div>
+      </div>`;
+    }
+    container.innerHTML = html;
+    checkAlertsTriggers();
+  }
+
+  function formatPrice(p) {
+    if (!p) return '0.00';
+    const num = parseFloat(p);
+    if (num < 0.00001) return num.toExponential(4);
+    if (num < 1) return num.toFixed(6);
+    return num.toFixed(4);
+  }
+
+  function formatNum(n) {
+    if (!n) return '0';
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+    return n.toFixed(2);
+  }
+
+  async function addCoinByMint() {
+    const input = document.getElementById('mint-input');
+    const mint = input.value.trim();
+    if (!mint) return;
+    if (state.watchlist.includes(mint)) {
+      showToast('Coin already in watchlist!');
+      return;
+    }
+    showToast('Checking coin...');
+    const pair = await fetchDexScreener(mint);
+    if (!pair) {
+      showToast('Invalid mint or no liquidity found.');
+      return;
+    }
+    state.watchlist.unshift(mint);
+    saveState();
+    input.value = '';
+    showToast(`Added ${pair.baseToken.symbol}!`);
+    loadWatchlist();
+  }
+
+  function removeCoin(mint) {
+    state.watchlist = state.watchlist.filter(m => m !== mint);
+    saveState();
+    showToast('Removed from watchlist');
+    loadWatchlist();
+  }
+
+  function loadPresets() {
+    const presets = [
+      'So11111111111111111111111111111111111111112', // SOL
+      'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', // BONK
+      'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', // WIF
+      'KENJSUezMJyzDBn43f8B52vG2n1v5Qd4zKzR2kE8pump'   // Popular pump
+    ];
+    let added = 0;
+    presets.forEach(m => {
+      if (!state.watchlist.includes(m)) {
+        state.watchlist.push(m);
+        added++;
+      }
+    });
+    saveState();
+    loadWatchlist();
+    showToast(`Loaded ${added} popular coins!`);
+  }
+
+  // PUMP.FUN RADAR
+  async function loadRadar() {
+    const container = document.getElementById('radar-container');
+    document.getElementById('radar-wallet-label').textContent = state.radarWallet;
+    container.innerHTML = `<div style="text-align:center; padding:30px;"><div class="spinner"></div><div style="margin-top:10px; color:var(--muted);">Scanning Solana transactions for pump.fun mints...</div></div>`;
+
+    try {
+      // Using public Solana RPC or Solscan/DexScreener recent token lookup
+      // Since direct RPC logs require heavy indexing, we query transactions/tokens associated with the wallet via public API
+      const res = await fetch(`https://public-api.solscan.io/account/tokens?account=${state.radarWallet}`);
+      const data = await res.json();
+      
+      let tokens = [];
+      if (data && Array.isArray(data)) {
+        tokens = data.map(t => t.address).slice(0, 10);
+      }
+      
+      if (tokens.length === 0) {
+        // Fallback demo / recent trending pump tokens if wallet has no direct tokens indexed
+        tokens = [
+          'KENJSUezMJyzDBn43f8B52vG2n1v5Qd4zKzR2kE8pump',
+          'ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY',
+          '2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGn56Pxhbpump'
+        ];
+      }
+
+      let html = '';
+      for (const mint of tokens) {
+        const pair = await fetchDexScreener(mint);
+        if (!pair) continue;
+        
+        html += `<div class="coin-item" onclick="openCoinModal('${mint}')">
+          <div class="flex-row" style="width:100%;">
+            <div class="flex-row" style="gap:12px;">
+              <div class="coin-avatar" style="border: 1px solid var(--pink);">${pair.baseToken.symbol[0]}</div>
+              <div>
+                <div style="font-weight:700; font-size:15px; color:var(--pink);">
+                  ${pair.baseToken.symbol} <span class="badge badge-sol" style="font-size:9px;">Pump.fun</span>
+                </div>
+                <div class="text-muted" style="font-size:12px;">MCap: $${formatNum(pair.marketCap || pair.fdv)}</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700; font-size:15px;">$${formatPrice(pair.priceUsd)}</div>
+              <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation(); addRadarCoin('${mint}')">+ Watch</button>
+            </div>
+          </div>
+        </div>`;
+      }
+      container.innerHTML = html || `<div class="empty-state">No recent pump tokens detected for this wallet.</div>`;
+    } catch(e) {
+      container.innerHTML = `<div class="empty-state">Could not fetch radar data. Please check wallet address.</div>`;
+    }
+  }
+
+  function addRadarCoin(mint) {
+    if (!state.watchlist.includes(mint)) {
+      state.watchlist.unshift(mint);
+      saveState();
+      showToast('Added to watchlist!');
+    } else {
+      showToast('Already in watchlist');
+    }
+  }
+
+  function changeRadarWallet() {
+    const w = prompt('Enter Solana Wallet Address to monitor:', state.radarWallet);
+    if (w && w.trim().length > 30) {
+      state.radarWallet = w.trim();
+      saveState();
+      loadRadar();
+      showToast('Radar wallet updated!');
+    }
+  }
+
+  // TRENDING VIEW
+  async function loadTrending() {
+    const container = document.getElementById('trending-container');
+    container.innerHTML = `<div style="text-align:center; padding:30px;"><div class="spinner"></div><div style="margin-top:10px; color:var(--muted);">Fetching trending Solana pools...</div></div>`;
+    
+    try {
+      const res = await fetch('https://api.dexscreener.com/latest/dex/search/?q=solana');
+      const data = await res.json();
+      if (!data || !data.pairs) throw new Error('No pairs');
+
+      const solPairs = data.pairs.filter(p => p.chainId === 'solana').slice(0, 15);
+      solPairs.sort((a,b) => (b.volume?.h24 || 0) - (a.volume?.h24 || 0));
+
+      let html = '';
+      for (const pair of solPairs) {
+        const mint = pair.baseToken.address;
+        const pChange = pair.priceChange?.h24 || 0;
+        const changeClass = pChange >= 0 ? 'text-green' : 'text-red';
+        const changeSign = pChange >= 0 ? '+' : '';
+        const iconUrl = pair.info?.imageUrl || '';
+
+        html += `<div class="coin-item" onclick="openCoinModal('${mint}')">
+          <div class="flex-row" style="width:100%;">
+            <div class="flex-row" style="gap:12px;">
+              <div class="coin-avatar">${iconUrl ? `<img src="${iconUrl}" />` : pair.baseToken.symbol[0]}</div>
+              <div>
+                <div style="font-weight:700; font-size:15px;">${pair.baseToken.symbol}</div>
+                <div class="text-muted" style="font-size:12px;">Vol: $${formatNum(pair.volume?.h24)}</div>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-weight:700; font-size:15px;">$${formatPrice(pair.priceUsd)}</div>
+              <div class="${changeClass}" style="font-size:12px; font-weight:600;">${changeSign}${pChange.toFixed(2)}%</div>
+            </div>
+          </div>
+        </div>`;
+      }
+      container.innerHTML = html;
+    } catch(e) {
+      container.innerHTML = `<div class="empty-state">Failed to load trending coins.</div>`;
+    }
+  }
+
+  // COIN DETAIL MODAL
+  async function openCoinModal(mint) {
+    const modal = document.getElementById('coin-modal');
+    const content = document.getElementById('modal-content');
+    modal.classList.add('active');
+    content.innerHTML = `<div style="text-align:center; padding:40px;"><div class="spinner"></div></div>`;
+
+    const pair = await fetchDexScreener(mint);
+    if (!pair) {
+      content.innerHTML = `<div class="empty-state">Could not load coin details.</div>`;
+      return;
+    }
+
+    const inWatch = state.watchlist.includes(mint);
+    const pChange = pair.priceChange?.h24 || 0;
+    const changeClass = pChange >= 0 ? 'text-green' : 'text-red';
+
+    content.innerHTML = `
+      <div class="flex-row" style="margin-bottom:16px;">
+        <div class="flex-row" style="gap:12px;">
+          <div class="coin-avatar" style="width:48px;height:48px;font-size:18px;">${pair.info?.imageUrl ? `<img src="${pair.info.imageUrl}" />` : pair.baseToken.symbol[0]}</div>
+          <div>
+            <h2 style="margin:0; font-size:20px; color:var(--cyan);">${pair.baseToken.symbol}</h2>
+            <div class="text-muted" style="font-size:13px;">${pair.baseToken.name || ''}</div>
+          </div>
+        </div>
+        <button class="icon-btn" onclick="closeModal('coin-modal')">✕</button>
+      </div>
+
+      <div style="font-size:26px; font-weight:800; margin-bottom:4px;">$${formatPrice(pair.priceUsd)}</div>
+      <div class="${changeClass}" style="font-weight:700; margin-bottom:16px;">24h Change: ${pChange >= 0 ? '+' : ''}${pChange.toFixed(2)}%</div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Market Cap / FDV</div>
+          <div class="stat-val">$${formatNum(pair.marketCap || pair.fdv)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">24h Volume</div>
+          <div class="stat-val">$${formatNum(pair.volume?.h24)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Liquidity</div>
+          <div class="stat-val">$${formatNum(pair.liquidity?.usd)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">DEX</div>
+          <div class="stat-val" style="text-transform:uppercase; font-size:13px;">${pair.dexId}</div>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label class="text-muted" style="font-size:11px;">Mint Address</label>
+        <div class="flex-row" style="background:rgba(255,255,255,0.02); padding:8px 12px; border-radius:8px; margin-top:4px;">
+          <span style="font-family:monospace; font-size:12px; word-break:break-all; color:var(--text);">${mint}</span>
+          <button class="btn btn-sm btn-secondary" onclick="copyMint('${mint}')">Copy</button>
+        </div>
+      </div>
+
+      <div class="flex-row" style="margin-top:20px; gap:10px;">
+        ${inWatch ? 
+          `<button class="btn btn-secondary" style="flex:1;" onclick="removeCoin('${mint}'); closeModal('coin-modal');">Remove from Watchlist</button>` :
+          `<button class="btn" style="flex:1;" onclick="state.watchlist.unshift('${mint}'); saveState(); showToast('Added!'); closeModal('coin-modal'); loadWatchlist();">Add to Watchlist</button>`
+        }
+        <a href="${pair.url}" target="_blank" class="btn btn-secondary" style="flex:1; text-decoration:none; text-align:center;">DexScreener ↗</a>
+      </div>
+    `;
+  }
+
+  function copyMint(mint) {
+    if (window.NovaNative && window.NovaNative.copyText) {
+      window.NovaNative.copyText(mint);
+      showToast('Copied mint address!');
+    } else {
+      navigator.clipboard.writeText(mint);
+      showToast('Copied!');
+    }
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+  }
+
+  // ALERTS SYSTEM
+  function openAddAlertModal() {
+    const sel = document.getElementById('alert-coin-select');
+    sel.innerHTML = state.watchlist.map(m => `<option value="${m}">${m.substring(0,6)}... (${m})</option>`).join('');
+    document.getElementById('alert-modal').classList.add('active');
+  }
+
+  async function saveNewAlert() {
+    const mint = document.getElementById('alert-coin-select').value;
+    const cond = document.getElementById('alert-cond-select').value;
+    const price = parseFloat(document.getElementById('alert-price-input').value);
+    
+    if (!mint || isNaN(price)) {
+      showToast('Please enter a valid target price');
+      return;
+    }
+
+    const pair = await fetchDexScreener(mint);
+    state.alerts.push({
+      id: Date.now(),
+      mint,
+      symbol: pair ? pair.baseToken.symbol : 'COIN',
+      cond,
+      targetPrice: price,
+      triggered: false
+    });
+    saveState();
+    closeModal('alert-modal');
+    renderAlerts();
+    showToast('Alert created!');
+  }
+
+  function renderAlerts() {
+    const container = document.getElementById('alerts-container');
+    if (state.alerts.length === 0) {
+      container.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6v-5a6 6 0 10-12 0v5l-2 2v1h16v-1l-2-2z"/></svg><div>No active price alerts. Set one to get notified!</div></div>`;
+      return;
+    }
+
+    let html = '';
+    state.alerts.forEach(a => {
+      html += `<div class="coin-item">
+        <div class="flex-row" style="width:100%;">
+          <div>
+            <div style="font-weight:700; font-size:15px; color:var(--cyan);">${a.symbol}</div>
+            <div class="text-muted" style="font-size:12px;">Price ${a.cond} $${a.targetPrice}</div>
+            <div style="font-size:10px; color:${a.triggered ? 'var(--pink)' : 'var(--green)'}; margin-top:2px;">${a.triggered ? '⚡ Triggered' : '● Active'}</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="removeAlert(${a.id})">Delete</button>
+        </div>
+      </div>`;
+    });
+    container.innerHTML = html;
+  }
+
+  function removeAlert(id) {
+    state.alerts = state.alerts.filter(a => a.id !== id);
+    saveState();
+    renderAlerts();
+    showToast('Alert deleted');
+  }
+
+  async function checkAlertsTriggers() {
+    for (const a of state.alerts) {
+      if (a.triggered) continue;
+      const pair = await fetchDexScreener(a.mint);
+      if (!pair) continue;
+      const price = parseFloat(pair.priceUsd);
+      if (a.cond === 'above' && price >= a.targetPrice) {
+        a.triggered = true;
+        showToast(`🚨 ${a.symbol} crossed above $${a.targetPrice}! ($${formatPrice(price)})`);
+      } else if (a.cond === 'below' && price <= a.targetPrice) {
+        a.triggered = true;
+        showToast(`🚨 ${a.symbol} dropped below $${a.targetPrice}! ($${formatPrice(price)})`);
+      }
+    }
+    saveState();
+  }
+
+  // SETTINGS
+  function openSettings() {
+    document.getElementById('settings-wallet').value = state.radarWallet;
+    document.getElementById('settings-interval').value = state.refreshInterval;
+    document.getElementById('settings-modal').classList.add('active');
+  }
+
+  function saveSettings() {
+    const w = document.getElementById('settings-wallet').value.trim();
+    const interval = parseInt(document.getElementById('settings-interval').value, 10);
+    if (w) state.radarWallet = w;
+    state.refreshInterval = interval;
+    saveState();
+    closeModal('settings-modal');
+    setupAutoRefresh();
+    showToast('Settings saved!');
+  }
+
+  function exportData() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+    if (window.NovaNative && window.NovaNative.saveBase64) {
+      // Convert to base64
+      const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(state, null, 2))));
+      window.NovaNative.saveBase64('coin-pulse-backup.json', b64, 'application/json');
+      showToast('Backup saved to Downloads!');
+    } else {
+      const dlAnchorElem = document.createElement('a');
+      dlAnchorElem.setAttribute("href", dataStr);
+      dlAnchorElem.setAttribute("download", "coin_pulse_backup.json");
+      dlAnchorElem.click();
+    }
+  }
+
+  function setupAutoRefresh() {
+    if (refreshTimer) clearInterval(refreshTimer);
+    if (state.refreshInterval > 0) {
+      refreshTimer = setInterval(() => {
+        refreshCurrentView();
+      }, state.refreshInterval * 1000);
+    }
+  }
+
+  // Init
+  setupAutoRefresh();
+  loadWatchlist();
+</script>
 </body>
 </html>

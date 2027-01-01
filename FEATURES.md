@@ -1,8 +1,9 @@
-# Features checklist
+# Coin Tracker Features
 
-Nova keeps this list up to date and re-checks it after every change.
-
-- [x] Starter screen from the webview-android template
-- [x] Status bar / display cutout / gesture bar safe-area insets
-- [x] NovaNative bridge: saveBase64 (Downloads), shareBase64 (share sheet), copyText (clipboard)
-- [x] DownloadListener for data: URLs
+- [x] Dark neon UI with header/bottom nav spacing
+- [x] Track Solana coins by mint address
+- [x] Watch wallet for new pump.fun creations (default: r2N25ghtKTQvoYmGnPhJmfBMHiU7ag7bWpi5YuwsY83)
+- [x] Real-time data from DexScreener (Price, MCAP, Liquidity, Vol, % Change)
+- [x] Auto-refresh every 60s + Pull-to-refresh
+- [x] Alerts for price/volume jumps
+- [x] Read-only (no wallet connection)

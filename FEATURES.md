@@ -1,9 +1,8 @@
 # Coin Tracker Features
 
-- [x] Dark neon UI with header/bottom nav spacing
-- [x] Track Solana coins by mint address
-- [x] Watch wallet for new pump.fun creations (default: r2N25ghtKTQvoYmGnPhJmfBMHiU7ag7bWpi5YuwsY83)
-- [x] Real-time data from DexScreener (Price, MCAP, Liquidity, Vol, % Change)
-- [x] Auto-refresh every 60s + Pull-to-refresh
-- [x] Alerts for price/volume jumps
-- [x] Read-only (no wallet connection)
+- [x] Dark neon UI with header below status bar and bottom nav above gesture bar
+- [x] Track Solana coins by mint address with DexScreener real-time data (Price, MCAP, Liquidity, Vol, % Change)
+- [x] Watch wallet for pump.fun creations & recent tokens (Radar view)
+- [x] Price & Volume alerts with notification toasts
+- [x] Trending Solana tokens tab with direct modal inspection and quick actions
+- [x] Read-only app (no wallet connection required)

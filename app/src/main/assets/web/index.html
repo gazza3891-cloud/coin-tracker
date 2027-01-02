@@ -1107,10 +1107,15 @@
       try {
         const result = await fetchHeliusAssets(address);
         const nativeBalance = result.nativeBalance || {};
-        const solBalance = (nativeBalance.lamports || nativeBalance.total_price || 0) / 1e9;
+        const solBalance = (nativeBalance.lamports || nativeBalance.amount || nativeBalance.nativeBalance || 0) / 1e9;
         
         // Collect token mints for price fetching
-        const tokens = (result.items || []).filter(item => item.interface === 'FungibleToken' || item.interface === 'FungibleAsset' || (item.token_info && item.token_info.symbol));
+        const tokens = (result.items || []).filter(item => {
+          if (item.interface === 'FungibleToken' || item.interface === 'FungibleAsset') return true;
+          if (item.token_info) return true;
+          if (item.content && item.content.metadata && item.content.metadata.symbol) return true;
+          return false;
+        });
         const tokenMints = tokens.map(t => t.id || t.mint).filter(Boolean);
         const prices = await fetchTokenPrices(tokenMints);
         const solPrice = prices['So11111111111111111111111111111111111111112'] || 0;
@@ -1121,14 +1126,14 @@
         for (const token of tokens) {
           const mint = token.id || token.mint;
           const tokenInfo = token.token_info || {};
-          const balanceInfo = tokenInfo.balance || {};
-          const decimals = tokenInfo.decimals ?? 6;
-          const amount = balanceInfo.amount || token.amount || '0';
-          const uiAmount = balanceInfo.uiAmount !== undefined ? balanceInfo.uiAmount : (Number(amount) / Math.pow(10, decimals));
+          const balanceInfo = tokenInfo.balance || token.balance || {};
+          const decimals = tokenInfo.decimals ?? balanceInfo.decimals ?? 6;
+          const amount = balanceInfo.amount || token.amount || balanceInfo.uiAmount || '0';
+          const uiAmount = balanceInfo.uiAmount !== undefined ? Number(balanceInfo.uiAmount) : (Number(amount) / Math.pow(10, decimals));
           const content = token.content || {};
           const metadata = content.metadata || {};
-          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || 'UNKNOWN';
-          const name = tokenInfo.name || metadata.name || token.name || symbol;
+          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || (metadata.data && metadata.data.symbol) || 'UNKNOWN';
+          const name = tokenInfo.name || metadata.name || token.name || (metadata.data && metadata.data.name) || symbol;
           const price = prices[mint] || 0;
           const usdValue = uiAmount * price;
           totalUsdValue += usdValue;

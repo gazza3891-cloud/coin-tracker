@@ -1124,11 +1124,11 @@
           const balanceObj = token.token_balance || token.balance || tokenInfo.balance || {};
           const amount = typeof balanceObj === 'object' ? (balanceObj.amount || balanceObj.token_amount || 0) : (balanceObj || token.amount || tokenInfo.amount || 0);
           const decimals = tokenInfo.decimals ?? balanceObj.decimals ?? token.decimals ?? 6;
-          const uiAmount = typeof balanceObj === 'object' && balanceObj.uiAmount !== undefined ? balanceObj.uiAmount : (token.token_balance?.uiAmount || (Number(amount) / Math.path ? Math.pow(10, decimals) : Math.pow(10, decimals)));
-          const computedUiAmount = uiAmount || (Number(amount) / Math.pow(10, decimals)) || token.amount || 0;
+          const uiAmount = typeof balanceObj === 'object' && balanceObj.uiAmount !== undefined ? balanceObj.uiAmount : (token.token_balance?.uiAmount || (Number(amount) / Math.pow(10, decimals)));
+          const computedUiAmount = uiAmount || 0;
           const content = token.content || {};
           const metadata = content.metadata || {};
-          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || (tokenInfo.symbol_name) || (token.name ? token.name.substring(0,6) : 'UNKNOWN');
+          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || (tokenInfo.symbol_name) || 'UNKNOWN';
           const name = tokenInfo.name || metadata.name || token.name || symbol;
           const price = prices[mint] || 0;
           const usdValue = uiAmount * price;

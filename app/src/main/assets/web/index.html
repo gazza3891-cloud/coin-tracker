@@ -958,14 +958,17 @@
   // SETTINGS
   function openSettings() {
     document.getElementById('settings-wallet').value = state.radarWallet;
+    document.getElementById('settings-helius').value = state.heliusApiKey;
     document.getElementById('settings-interval').value = state.refreshInterval;
     document.getElementById('settings-modal').classList.add('active');
   }
 
   function saveSettings() {
     const w = document.getElementById('settings-wallet').value.trim();
+    const h = document.getElementById('settings-helius').value.trim();
     const interval = parseInt(document.getElementById('settings-interval').value, 10);
     if (w) state.radarWallet = w;
+    state.heliusApiKey = h;
     state.refreshInterval = interval;
     saveState();
     closeModal('settings-modal');

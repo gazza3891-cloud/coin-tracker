@@ -1110,7 +1110,7 @@
         const solBalance = (nativeBalance.lamports || nativeBalance.total_price || 0) / 1e9;
         
         // Collect token mints for price fetching
-        const tokens = result.items || [];
+        const tokens = (result.items || []).filter(item => item.interface === 'FungibleToken' || item.interface === 'FungibleAsset' || (item.token_info && item.token_info.symbol));
         const tokenMints = tokens.map(t => t.id || t.mint).filter(Boolean);
         const prices = await fetchTokenPrices(tokenMints);
         const solPrice = prices['So11111111111111111111111111111111111111112'] || 0;
@@ -1120,15 +1120,14 @@
         
         for (const token of tokens) {
           const mint = token.id || token.mint;
-          const tokenInfo = token.token_info || token.tokenInfo || {};
-          const balanceObj = token.token_balance || token.balance || tokenInfo.balance || {};
-          const amount = typeof balanceObj === 'object' ? (balanceObj.amount || balanceObj.token_amount || 0) : (balanceObj || token.amount || tokenInfo.amount || 0);
-          const decimals = tokenInfo.decimals ?? balanceObj.decimals ?? token.decimals ?? 6;
-          const uiAmount = typeof balanceObj === 'object' && balanceObj.uiAmount !== undefined ? balanceObj.uiAmount : (token.token_balance?.uiAmount || (Number(amount) / Math.pow(10, decimals)));
-          const computedUiAmount = uiAmount || 0;
+          const tokenInfo = token.token_info || {};
+          const balanceInfo = tokenInfo.balance || {};
+          const decimals = tokenInfo.decimals ?? 6;
+          const amount = balanceInfo.amount || token.amount || '0';
+          const uiAmount = balanceInfo.uiAmount !== undefined ? balanceInfo.uiAmount : (Number(amount) / Math.pow(10, decimals));
           const content = token.content || {};
           const metadata = content.metadata || {};
-          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || (tokenInfo.symbol_name) || 'UNKNOWN';
+          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || 'UNKNOWN';
           const name = tokenInfo.name || metadata.name || token.name || symbol;
           const price = prices[mint] || 0;
           const usdValue = uiAmount * price;

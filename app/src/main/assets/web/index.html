@@ -1106,12 +1106,12 @@
     for (const address of state.watchedWallets) {
       try {
         const result = await fetchHeliusAssets(address);
-        const nativeBalance = result.nativeBalance || 0;
-        const solBalance = typeof nativeBalance === 'object' ? (nativeBalance.lamports || 0) / 1e9 : Number(nativeBalance) / 1e9;
+        const nativeBalance = result.nativeBalance || {};
+        const solBalance = (nativeBalance.lamports || 0) / 1e9;
         
         // Collect token mints for price fetching
         const tokens = result.items || [];
-        const tokenMints = tokens.map(t => t.id).filter(Boolean);
+        const tokenMints = tokens.map(t => t.id || t.mint).filter(Boolean);
         const prices = await fetchTokenPrices(tokenMints);
         const solPrice = prices['So11111111111111111111111111111111111111112'] || 0;
         
@@ -1121,10 +1121,10 @@
         for (const token of tokens) {
           const mint = token.id || token.mint;
           const tokenInfo = token.token_info || token.tokenInfo || {};
-          const balanceObj = token.balance || tokenInfo.balance || {};
-          const amount = typeof balanceObj === 'object' ? (balanceObj.amount || 0) : (token.amount || tokenInfo.amount || 0);
+          const balanceObj = token.token_balance || token.balance || tokenInfo.balance || {};
+          const amount = typeof balanceObj === 'object' ? (balanceObj.amount || 0) : (balanceObj || token.amount || tokenInfo.amount || 0);
           const decimals = tokenInfo.decimals ?? balanceObj.decimals ?? token.decimals ?? 9;
-          const uiAmount = typeof balanceObj === 'object' ? (balanceObj.uiAmount || (Number(amount) / Math.pow(10, decimals))) : (Number(amount) / Math.pow(10, decimals));
+          const uiAmount = typeof balanceObj === 'object' && balanceObj.uiAmount !== undefined ? balanceObj.uiAmount : (Number(amount) / Math.pow(10, decimals));
           const content = token.content || {};
           const metadata = content.metadata || {};
           const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || 'UNKNOWN';

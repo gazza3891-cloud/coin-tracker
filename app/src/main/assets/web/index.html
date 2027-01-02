@@ -471,6 +471,8 @@
   let state = {
     watchlist: JSON.parse(localStorage.getItem('ct_watchlist') || '["So11111111111111111111111111111111111111112", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"]'),
     radarWallet: localStorage.getItem('ct_radarWallet') || 'r2N25ghtKTQvoYmGnPhJmfBMHiU7ag7bWpi5YuwsY83',
+    watchedWallets: JSON.parse(localStorage.getItem('ct_watchedWallets') || '[]'),
+    heliusApiKey: localStorage.getItem('ct_heliusKey') || '',
     refreshInterval: parseInt(localStorage.getItem('ct_interval') || '60', 10),
     alerts: JSON.parse(localStorage.getItem('ct_alerts') || '[]'),
     coinCache: {}
@@ -483,6 +485,8 @@
   function saveState() {
     localStorage.setItem('ct_watchlist', JSON.stringify(state.watchlist));
     localStorage.setItem('ct_radarWallet', state.radarWallet);
+    localStorage.setItem('ct_watchedWallets', JSON.stringify(state.watchedWallets));
+    localStorage.setItem('ct_heliusKey', state.heliusApiKey);
     localStorage.setItem('ct_interval', state.refreshInterval);
     localStorage.setItem('ct_alerts', JSON.stringify(state.alerts));
   }

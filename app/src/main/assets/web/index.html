@@ -1107,7 +1107,7 @@
       try {
         const result = await fetchHeliusAssets(address);
         const nativeBalance = result.nativeBalance || {};
-        const solBalance = (nativeBalance.lamports || nativeBalance.amount || nativeBalance.nativeBalance || 0) / 1e9;
+        const solBalance = (nativeBalance.lamports !== undefined ? nativeBalance.lamports : (nativeBalance.amount !== undefined ? nativeBalance.amount : (nativeBalance.free !== undefined ? nativeBalance.free : 0))) / 1e9;
         
         // Collect token mints for price fetching
         const tokens = (result.items || []).filter(item => {
@@ -1128,11 +1128,11 @@
           const tokenInfo = token.token_info || {};
           const balanceInfo = tokenInfo.balance || token.balance || {};
           const decimals = tokenInfo.decimals ?? balanceInfo.decimals ?? 6;
-          const amount = balanceInfo.amount || token.amount || balanceInfo.uiAmount || '0';
-          const uiAmount = balanceInfo.uiAmount !== undefined ? Number(balanceInfo.uiAmount) : (Number(amount) / Math.pow(10, decimals));
+          const amount = tokenInfo.amount || balanceInfo.amount || token.amount || balanceInfo.uiAmount || '0';
+          const uiAmount = tokenInfo.uiAmount !== undefined ? Number(tokenInfo.uiAmount) : (balanceInfo.uiAmount !== undefined ? Number(balanceInfo.uiAmount) : (Number(amount) / Math.pow(10, decimals)));
           const content = token.content || {};
           const metadata = content.metadata || {};
-          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || (metadata.data && metadata.data.symbol) || 'UNKNOWN';
+          const symbol = tokenInfo.symbol || metadata.symbol || token.symbol || (metadata.data && metadata.data.symbol) || (content.links && content.links.image ? 'TOKEN' : 'UNKNOWN');
           const name = tokenInfo.name || metadata.name || token.name || (metadata.data && metadata.data.name) || symbol;
           const price = prices[mint] || 0;
           const usdValue = uiAmount * price;

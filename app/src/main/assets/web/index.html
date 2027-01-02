@@ -388,6 +388,22 @@
         <div class="empty-state"><div class="spinner"></div><div style="margin-top:10px;">Loading trending coins...</div></div>
       </div>
     </div>
+
+    <!-- VIEW 5: WALLETS -->
+    <div id="view-wallets" class="view">
+      <div class="input-group">
+        <input type="text" id="wallet-input" placeholder="Paste Solana Wallet Address..." />
+        <button class="btn" onclick="addWatchedWallet()">Watch</button>
+      </div>
+
+      <div class="flex-row" style="margin-bottom:12px;">
+        <span class="text-muted" id="wallets-count">0 wallets watched</span>
+      </div>
+
+      <div id="wallets-container">
+        <!-- Wallet items populated here -->
+      </div>
+    </div>
   </main>
 
   <!-- BOTTOM NAV -->
